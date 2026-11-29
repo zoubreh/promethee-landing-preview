@@ -133,7 +133,7 @@ function start(stage, opts){
   var REM=opts.remix||'', GREEN='#32D06A', layer=null, nextSes=0.9, lastCard=-9, FOY=[], HOVF=-1, FOCUS=null, lastMove=0, dragMoved=0, dragEnd=-9, lastT=0;
   var nextFill=3, downF=-1, LMIN=((opts.lon0!=null?opts.lon0:20)-(REM==='p2'?0.6:2))*D2R, LMAX=((opts.lon0!=null?opts.lon0:20)+(REM==='p2'?0.6:5))*D2R, NAMEI=0, ptrMoved=false, SDIR=1, APPI=0, FACES=[0,2,3,4,5], FACEI=0, T0R=(opts.lat0!=null?opts.lat0:22)*D2R, TMIN=REM==='p3'?T0R-0.03:REM?0.24:-0.2, TMAX=REM==='p3'?T0R+0.04:REM?0.86:1.1, L0R=(opts.lon0!=null?opts.lon0:20)*D2R, CARD_W=140, CARD_H=40;
   var APPS=[['figma','Designing in Figma'],['cursor','Coding in Cursor'],['claude','Writing with Claude'],['capcut','Editing in CapCut'],['codex','Shipping with Codex'],['dia','Researching in Dia'],['orca','Building in Orca']];
-  if(REM){ MAXP=opts.maxPins||(REM==='p2'?1:REM==='p1'?2:3); layer=document.createElement('div'); layer.className='plab'; layer.setAttribute('aria-hidden','true'); stage.appendChild(layer); }
+  if(REM){ MAXP=opts.maxPins||(REM==='p2'?1:REM==='p1'?2:3); layer=document.createElement('div'); layer.className='plab'; layer.setAttribute('aria-hidden','true'); (opts.over&&stage.clientWidth<620?opts.over:stage).appendChild(layer); }   // on a phone the cards cross the pillars: they go above the stone (opts.over)
   function fmtT(s){ var h=Math.floor(s/3600), m=Math.floor(s/60)%60, x=s%60; return h+':'+(m<10?'0':'')+m+':'+(x<10?'0':'')+x; }
   function nCards(){ var c=0; for(var n=0;n<PINS.length;n++) if(PINS[n].card&&PINS[n].out<0) c++; return c; }
   function openingOf(x,m){ for(var k=0;k<3;k++){ var q=OPEN[k]; if(x>q.x0+m&&x<q.x1-m) return k; } return -1; }
@@ -187,8 +187,10 @@ function start(stage, opts){
   // on the name, what the person is doing and the timer. It always stands whole inside an opening, under the lit rim. ----
   var UC=[], UH=null, AVI=0, U_H=40, U_GAP=13;
   function ident(d){ if(d.app) return; d.app=APPS[(APPI++)%APPS.length]; d.secs=Math.floor(260+rnd()*8600); d.name=NAMES[(NAMEI*7+3)%NAMES.length]+'1'; NAMEI++; d.av=(AVI++)%7; }
-  function ucPos(d,wpx,self){ if(d.vis<0.3) return null; var k=openingOf(d.sx,10*K); if(k<0) return null; var O=OPEN[k], w=wpx*K, bot=d.sy-U_GAP*K, top=bot-U_H*K; if(d.sy>O.y1-5*K) return null;
-    function ok(x0){ var x1=x0+w; if(x0<O.x0+9*K-0.01||x1>O.x1-9*K+0.01) return false; if(top<Math.max(limbY(x0),limbY(x1),limbY(d.sx))+7*K) return false;
+  // on a phone (scene under 620 px) a card is wider than one opening and taller than the sky under the rim: it keeps its real size, may cross
+  // a pillar and the rim, and stays inside the outer openings, under the top of the arches
+  function ucPos(d,wpx,self){ if(d.vis<0.3) return null; var k=openingOf(d.sx,10*K); if(k<0) return null; var ph=live.clientWidth<620, O=ph?{x0:OPEN[0].x0,x1:OPEN[2].x1,y0:OPEN[k].y0,y1:OPEN[k].y1}:OPEN[k], w=wpx*K, bot=d.sy-U_GAP*K, top=bot-U_H*K; if(d.sy>O.y1-5*K) return null;
+    function ok(x0){ var x1=x0+w; if(x0<O.x0+(ph?4:9)*K-0.01||x1>O.x1-(ph?4:9)*K+0.01) return false; if(ph?top<O.y0+6*K:top<Math.max(limbY(x0),limbY(x1),limbY(d.sx))+7*K) return false;
       for(var n=0;n<UC.length;n++){ var c=UC[n]; if(c===self||c.out>=0) continue; var cx0=c.d.sx+c.dx, cb=c.d.sy; if(x0<cx0+c.w*K+12*K&&x1>cx0-12*K&&top<cb+8*K&&d.sy>c.d.sy-(U_GAP+U_H)*K-10*K) return false; }
       for(var fq=0;fq<FOY.length;fq++){ var F=FOY[fq]; if(F.on&&x0<F.sx+F.w*K/2+10*K&&x1>F.sx-F.w*K/2-10*K&&top<F.ly+F.hh*K+8*K&&d.sy>F.ly-8*K) return false; } return true; }
     var a=d.sx-20*K, b=d.sx+20*K-w; if(ok(a)) return {dx:a-d.sx,side:1}; if(ok(b)) return {dx:b-d.sx,side:-1};
@@ -197,7 +199,7 @@ function start(stage, opts){
     if(d.av<FACES.length){ C.ph.style.backgroundImage='url('+(opts.faces||'img/faces.jpg')+')'; C.ph.style.backgroundPosition=(-FACES[d.av]*28)+'px 0'; C.ini.textContent=''; } else { C.ph.style.backgroundImage='none'; C.ini.textContent=nm.charAt(0); }
     C.tm.textContent=fmtT(d.secs); }
   function ucPlace(C,pos){ C.dx=pos.dx; C.side=pos.side; C.el.className='uc'+(pos.side<0?' l':'')+(C.in?' in':'')+(C.open?' open':''); var sx=-pos.dx/K; C.st.style.left=(sx-0.5).toFixed(1)+'px'; C.g.style.transformOrigin=sx.toFixed(1)+'px 53px'; }
-  function ucOpen(d,t,hov){ if(!layer||live.clientWidth<620) return null; var el=document.createElement('div'), mk2=function(tag,cls,par){ var e=document.createElement(tag); if(cls) e.className=cls; par.appendChild(e); return e; };
+  function ucOpen(d,t,hov){ if(!layer) return null; var el=document.createElement('div'), mk2=function(tag,cls,par){ var e=document.createElement(tag); if(cls) e.className=cls; par.appendChild(e); return e; };
     el.className='uc'; var g=mk2('i','ug',el), av=mk2('span','uav',g), ph=mk2('span','uph',av), ini=mk2('b','',av), on=mk2('em','',av), tx=mk2('span','utx',g), l1=mk2('span','ul1',tx), nm=mk2('b','',l1), tm=mk2('span','utm',l1), l2=mk2('span','ul2',tx), ic=mk2('img','',l2), ac=mk2('span','',l2), st=mk2('u','ust',el); ic.alt='';
     var C={d:d,el:el,g:g,ph:ph,ini:ini,nm:nm,tm:tm,ic:ic,ac:ac,st:st,t0:t,out:-1,hov:!!hov,in:false,open:false,w:0,dx:0,side:1,sec:-1}; ucFill(C,d); layer.appendChild(el); C.w=g.offsetWidth;
     var pos=ucPos(d,C.w,null); if(!pos){ el.remove(); return null; } ucPlace(C,pos); UC.push(C); threads(C,t); return C; }
@@ -217,7 +219,7 @@ function start(stage, opts){
         if(px!==null){ ctx.strokeStyle='rgba('+IV+','+((0.34-0.2*v)*fade).toFixed(3)+')'; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(o2[0],o2[1]); ctx.stroke(); } px=o2[0]; py=o2[1]; } } }
   function ucTick(t){
     for(var n=UC.length-1;n>=0;n--){ var C=UC[n], d=C.d, age=t-C.t0;
-      if(C.out<0&&(d.vis<0.25||(!C.hov&&age>0.42+4.0+0.26))) C.out=t; if(C.out<0&&openingOf(d.sx+C.dx-6*K,0)!==openingOf(d.sx+C.dx+C.w*K+6*K,0)) C.out=t;
+      if(C.out<0&&(d.vis<0.25||(!C.hov&&age>0.42+4.0+0.26))) C.out=t; if(C.out<0&&(live.clientWidth<620?(d.sx+C.dx<OPEN[0].x0||d.sx+C.dx+C.w*K>OPEN[2].x1||openingOf(d.sx,0)<0):openingOf(d.sx+C.dx-6*K,0)!==openingOf(d.sx+C.dx+C.w*K+6*K,0))) C.out=t;
       if(C.out>=0&&t-C.out>0.24){ C.el.remove(); UC.splice(n,1); if(UH===C) UH=null; continue; }
       var inn=age>=0&&C.out<0, open=inn&&age>=(C.hov?0.1:0.42)&&(C.hov||age<0.42+4.0); if(inn!==C.in||open!==C.open){ C.in=inn; C.open=open; C.el.classList.toggle('in',inn); C.el.classList.toggle('open',open); }
       C.el.style.transform='translate('+((d.sx+C.dx)/K).toFixed(1)+'px,'+((d.sy-(U_GAP+U_H)*K)/K).toFixed(1)+'px)';
@@ -231,7 +233,7 @@ function start(stage, opts){
   if(!HELD&&REM==='p1'&&document.readyState!=='complete'){ firstAt=1e9; window.addEventListener('load',function(){ if(firstAt>1e8) firstAt=clock+(opts.firstCard!=null?opts.firstCard:0.7); }); }
   function cardP1(t){ if(t<firstAt||t<cardTry||UH||HOVF>=0||t-hovEnd<0.35) return; var act=0, newest=-1e9, taken=[false,false,false];
     for(var n=0;n<UC.length;n++){ var c0=UC[n]; if(c0.out<0&&!c0.hov){ act++; newest=Math.max(newest,c0.t0); var tk=openingOf(c0.d.sx,0); if(tk>=0) taken[tk]=true; } }
-    if(act>=2||(act&&t-newest<3.8)) return; cardTry=t+0.15;
+    if(act>=(live.clientWidth<620?1:2)||(act&&t-newest<3.8)) return; cardTry=t+0.15;
     var c=[]; for(var q=0;q<DOT.length;q++){ var d=DOT[q]; if(d.vis<0.3||level(d,t)>0) continue; var ko=openingOf(d.sx,16*K); if(ko<0||taken[ko]||d.sy<limbY(d.sx)+12||d.sy>OPEN[0].y1-8) continue; if(!firstDone&&ko!==1) continue; c.push(d); }
     if(!c.length&&!firstDone){ firstDone=true; return; } if(!c.length) return;
     if(!firstDone){ c.sort(function(m,n2){ return (Math.abs(m.sx-665)+Math.abs(m.sy-520))-(Math.abs(n2.sx-665)+Math.abs(n2.sy-520)); }); }

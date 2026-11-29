@@ -530,7 +530,7 @@ html.solo .send.sent .note{display:block}
 <script>(function(){ var e=document.querySelector('.you'); if(!('IntersectionObserver' in window)){ e.classList.add('in'); return; } var io=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ e.classList.add('in'); io.disconnect(); } },{threshold:.15}); io.observe(e); })();</script>
 <script src="../hero/coast.js?v=7"></script>
 <script src="borders.js?v=1"></script>
-<script src="globe-remaniement.js?v=21"></script>
+<script src="globe-remaniement.js?v=24"></script>
 <script>
 // the planet (variant B, Réseau, chosen 9 Nov): ../hero/globe.js in the scene (1440 x 900, as wide as the f10, top on top), seen through the openings of the f10
 (function(){
@@ -549,7 +549,7 @@ html.solo .send.sent .note{display:block}
    '2':{remix:'p2', guilds:GUILDS, spin:0.0012, users:1500, userAlpha:0.42},
    '3':{remix:'p3'}
   }; var O={}; for(var k in BASE) O[k]=BASE[k]; for(var k3 in V3) O[k3]=V3[k3]; var P=PRE[PV]||PRE['1']; for(var k2 in P) O[k2]=P[k2];
-  g=window.PromGlobe.start(scene,O); window.__globe=g; if(Q.get('t')) g.render(parseFloat(Q.get('t'))); }
+  O.over=document.querySelector('.band'); g=window.PromGlobe.start(scene,O); window.__globe=g; if(Q.get('t')) g.render(parseFloat(Q.get('t'))); }
   boot();
   var rt=0; addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(function(){ var r=ratio(); if(r>cur*1.2||r<cur/1.6) boot(); },300); });
   // the counter: it moves by one now and then, up or down, around 412
